@@ -1,5 +1,9 @@
-import type { CartItem, Order, OrderItem, Product, User } from "@prisma/client";
+import type { CartItem, Order, OrderItem, Prisma, Product, User } from "@prisma/client";
+import { ORDER_STATUS_FLOW } from "@/types/api";
 import type {
+  AdminOrderDetailDTO,
+  AdminOrderSummaryDTO,
+  AdminProductDTO,
   CartItemDTO,
   OrderDTO,
   OrderItemDTO,
@@ -7,6 +11,38 @@ import type {
   ProductDTO,
   UserDTO,
 } from "@/types/api";
+
+const orderCustomer = { select: { id: true, nama: true, email: true } } as const;
+
+export const adminOrderSummaryInclude = {
+  user: orderCustomer,
+  _count: { select: { items: true } },
+} satisfies Prisma.OrderInclude;
+
+export const adminOrderDetailInclude = {
+  user: orderCustomer,
+  items: true,
+} satisfies Prisma.OrderInclude;
+
+export function toAdminOrderSummaryDTO(
+  order: Prisma.OrderGetPayload<{ include: typeof adminOrderSummaryInclude }>
+): AdminOrderSummaryDTO {
+  return {
+    ...toOrderSummaryDTO(order),
+    customer: order.user,
+    nextAllowedStatus: ORDER_STATUS_FLOW[order.status],
+  };
+}
+
+export function toAdminOrderDetailDTO(
+  order: Prisma.OrderGetPayload<{ include: typeof adminOrderDetailInclude }>
+): AdminOrderDetailDTO {
+  return {
+    ...toOrderDTO(order),
+    customer: order.user,
+    nextAllowedStatus: ORDER_STATUS_FLOW[order.status],
+  };
+}
 
 export function toUserDTO(
   user: Pick<User, "id" | "nama" | "email" | "role" | "createdAt">
@@ -32,6 +68,10 @@ export function toProductDTO(product: Product): ProductDTO {
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   };
+}
+
+export function toAdminProductDTO(product: Product): AdminProductDTO {
+  return { ...toProductDTO(product), deletedAt: product.deletedAt?.toISOString() ?? null };
 }
 
 export function toCartItemDTO(

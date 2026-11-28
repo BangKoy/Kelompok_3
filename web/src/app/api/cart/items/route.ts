@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { fail, ok, zodErrorToDetails } from "@/lib/api-response";
 import { requireRole } from "@/lib/auth";
 import { getCartSummaryForUser, toCartTotals } from "@/lib/cart";
@@ -19,6 +20,32 @@ const addCartItemSchema = z.object({
     .optional()
     .default(1),
 });
+
+class StockLimit extends Error {
+  constructor(readonly requestedQty: number, readonly availableStock: number) { super(); }
+}
+
+async function addItem(userId: string, productId: string, qty: number) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const product = await tx.product.findFirst({ where: { id: productId, deletedAt: null }, select: { stok: true } });
+        if (!product) return null;
+        if (qty > product.stok) throw new StockLimit(qty, product.stok);
+        const item = await tx.cartItem.upsert({
+          where: { userId_productId: { userId, productId } },
+          create: { userId, productId, qty },
+          update: { qty: { increment: qty } },
+          include: { product: true },
+        });
+        if (item.qty > item.product.stok) throw new StockLimit(item.qty, item.product.stok);
+        return item;
+      }, { isolationLevel: "ReadCommitted" });
+    } catch (error) {
+      if (attempt >= 3 || !(error instanceof Prisma.PrismaClientKnownRequestError) || !["P2002", "P2034"].includes(error.code)) throw error;
+    }
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -41,56 +68,16 @@ export async function POST(request: Request) {
     const { productId, qty } = parsed.data;
     const userId = guard.session.userId;
 
-    const product = await prisma.product.findFirst({
-      where: {
-        id: productId,
-        deletedAt: null,
-      },
-    });
-
-    if (!product) {
-      return fail(404, "NOT_FOUND", "Produk tidak ditemukan");
+    let saved;
+    try {
+      saved = await addItem(userId, productId, qty);
+    } catch (error) {
+      if (!(error instanceof StockLimit)) throw error;
+      return fail(409, "INSUFFICIENT_STOCK", `Stok tidak mencukupi. Tersisa ${error.availableStock} unit`, {
+        productId, requestedQty: error.requestedQty, availableStock: error.availableStock,
+      });
     }
-
-    const existing = await prisma.cartItem.findUnique({
-      where: {
-        userId_productId: {
-          userId,
-          productId,
-        },
-      },
-    });
-
-    const newQty = (existing?.qty ?? 0) + qty;
-    if (newQty > product.stok) {
-      return fail(
-        409,
-        "INSUFFICIENT_STOCK",
-        product.stok === 0
-          ? "Stok produk sedang habis"
-          : `Stok tidak mencukupi. Tersisa ${product.stok} unit`,
-        {
-          productId: product.id,
-          requestedQty: newQty,
-          availableStock: product.stok,
-        }
-      );
-    }
-
-    const saved = existing
-      ? await prisma.cartItem.update({
-          where: { id: existing.id },
-          data: { qty: newQty },
-          include: { product: true },
-        })
-      : await prisma.cartItem.create({
-          data: {
-            userId,
-            productId,
-            qty: newQty,
-          },
-          include: { product: true },
-        });
+    if (!saved) return fail(404, "NOT_FOUND", "Produk tidak ditemukan");
 
     const summary = await getCartSummaryForUser(userId);
 
@@ -99,10 +86,10 @@ export async function POST(request: Request) {
         item: toCartItemDTO(saved),
         cart: toCartTotals(summary),
       },
-      existing
+      saved.qty !== qty
         ? "Jumlah produk di keranjang diperbarui"
         : "Produk ditambahkan ke keranjang",
-      { status: existing ? 200 : 201 }
+      { status: saved.qty === qty ? 201 : 200 }
     );
   } catch {
     return fail(500, "INTERNAL_ERROR", "Terjadi kesalahan pada server");

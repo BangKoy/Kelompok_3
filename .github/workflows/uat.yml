@@ -1,0 +1,63 @@
+name: UAT aplikasi
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: frostbite_ci_test
+          MYSQL_USER: runner
+          MYSQL_PASSWORD: local_ci_only
+          MYSQL_ROOT_PASSWORD: local_ci_root_only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DATABASE_URL: mysql://runner:local_ci_only@127.0.0.1:3306/frostbite_ci_test
+      NEXT_TELEMETRY_DISABLED: '1'
+      ADMIN_SEED_EMAIL: admin@example.test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: |
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ADMIN_SEED_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run db:push && npm run db:seed
+      - run: npm run lint && npm run build -- --webpack
+      - name: Uji API dan performa
+        run: |
+          npm start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/frostbite-next.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          export ADMIN_TEST_URL=http://127.0.0.1:3000
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 "$ADMIN_TEST_URL/api/health"
+          node scripts/smoke-admin.mjs
+          node scripts/load-catalog.mjs
+      - name: Verifikasi backup database dan gambar
+        run: |
+          export MYSQL_PWD=local_ci_root_only
+          dump="$RUNNER_TEMP/uat.sql"
+          mysqldump -h 127.0.0.1 -u root --single-transaction --no-tablespaces frostbite_ci_test > "$dump"
+          mysql -h 127.0.0.1 -u root -e 'CREATE DATABASE frostbite_restore_test'
+          mysql -h 127.0.0.1 -u root frostbite_restore_test < "$dump"
+          for table in User Product Order OrderItem CartItem; do
+            q="SELECT COUNT(*) FROM \`$table\`"
+            test "$(mysql -N -h 127.0.0.1 -u root frostbite_ci_test -e "$q")" = "$(mysql -N -h 127.0.0.1 -u root frostbite_restore_test -e "$q")"
+          done
+          tar -czf "$RUNNER_TEMP/uploads.tar.gz" -C public/uploads products
+          mkdir "$RUNNER_TEMP/restored-uploads"
+          tar -xzf "$RUNNER_TEMP/uploads.tar.gz" -C "$RUNNER_TEMP/restored-uploads"
+          diff -qr public/uploads/products "$RUNNER_TEMP/restored-uploads/products"
