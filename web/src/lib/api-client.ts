@@ -20,11 +20,22 @@ export async function apiFetch<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(url, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers,
+      credentials: "include",
+    });
 
-  return (await res.json()) as ApiResponse<T>;
+    const data = (await res.json()) as ApiResponse<T>;
+    return data;
+  } catch {
+    return {
+      success: false,
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "Gagal terhubung ke server. Silakan coba lagi.",
+      },
+    };
+  }
 }
