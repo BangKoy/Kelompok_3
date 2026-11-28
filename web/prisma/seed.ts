@@ -4,13 +4,16 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  const production = process.env.NODE_ENV === "production";
   const adminEmail = (process.env.ADMIN_SEED_EMAIL ?? "admin@frostbite.local")
     .trim()
     .toLowerCase();
   const adminPassword = process.env.ADMIN_SEED_PASSWORD ?? "admin12345";
+  if (production && (!process.env.ADMIN_SEED_EMAIL?.trim() || !adminPassword.trim() || adminPassword === "admin12345")) {
+    throw new Error("Setel ADMIN_SEED_EMAIL dan ADMIN_SEED_PASSWORD yang unik di produksi");
+  }
 
   const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
-  const customerPasswordHash = await bcrypt.hash("rahasia123", 10);
 
   await prisma.user.upsert({
     where: { email: adminEmail },
@@ -27,6 +30,12 @@ async function main() {
     },
   });
 
+  if (production) {
+    console.log("Seed admin selesai.");
+    return;
+  }
+
+  const customerPasswordHash = await bcrypt.hash("rahasia123", 10);
   await prisma.user.upsert({
     where: { email: "rani@mail.com" },
     update: {
@@ -51,7 +60,7 @@ async function main() {
         "Olahan daging dada ayam pilihan dengan balutan tepung bubble crumb super renyah. Tanpa bahan pengawet buatan, cocok untuk lauk praktis keluarga maupun camilan sore.",
       harga: 42000,
       stok: 18,
-      imageUrl: "/uploads/products/sample-nugget.jpg",
+      imageUrl: "/images/products/sample-nugget.jpg",
     },
     {
       id: "PRD-002",
@@ -60,7 +69,7 @@ async function main() {
         "Dimsum kukus isi 12 dengan daging ayam dan udang segar, lengkap dengan saus chili oil spesial.",
       harga: 35000,
       stok: 5,
-      imageUrl: "/uploads/products/sample-dimsum.jpg",
+      imageUrl: "/images/products/sample-dimsum.jpg",
     },
     {
       id: "PRD-003",
@@ -69,7 +78,7 @@ async function main() {
         "Keripik pisang renyah berbalut cokelat premium lumer dalam kemasan praktis siap santap.",
       harga: 22000,
       stok: 24,
-      imageUrl: "/uploads/products/sample-keripik.jpg",
+      imageUrl: "/images/products/sample-keripik.jpg",
     },
     {
       id: "PRD-004",
@@ -78,7 +87,7 @@ async function main() {
         "Risoles isi smoked beef, telur, dan saus mayonnaise creamy. Siap goreng kapan saja.",
       harga: 30000,
       stok: 0,
-      imageUrl: "/uploads/products/sample-risoles.jpg",
+      imageUrl: "/images/products/sample-risoles.jpg",
     },
     {
       id: "PRD-005",
@@ -87,7 +96,7 @@ async function main() {
         "Kentang goreng beku potongan shoestring renyah di luar dan lembut di dalam.",
       harga: 25000,
       stok: 12,
-      imageUrl: "/uploads/products/sample-kentang.jpg",
+      imageUrl: "/images/products/sample-kentang.jpg",
     },
   ];
 

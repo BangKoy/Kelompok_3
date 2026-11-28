@@ -278,7 +278,7 @@ export function AuthFormClient({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+          <form method="post" onSubmit={handleSubmit} noValidate className="space-y-3.5">
             {isRegister && (
               <div>
                 <label
