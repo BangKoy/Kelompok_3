@@ -3,7 +3,7 @@
 ## Aplikasi Web E-Commerce Frozen Food & Snack
 
 **File diagram:** [`sequence-diagram.drawio`](./sequence-diagram.drawio)
-**PDF gabungan:** [`Sequence-Diagram-Kelompok-3.pdf`](./Sequence-Diagram-Kelompok-3.pdf) — 31 halaman (cover + daftar + 29 diagram)
+**PDF gabungan:** [`Sequence-Diagram-Kelompok-3.pdf`](./Sequence-Diagram-Kelompok-3.pdf) — 39 halaman (cover + daftar diagram + 29 diagram & alur bernomor + lampiran simbol UML 2.0)
 **Pratinjau PNG:** folder [`png/`](./png) — 29 file, satu per use case (resolusi 2x)
 **Sumber use case:** [`../diagram-usecase/use-case-diagram.drawio`](../diagram-usecase/use-case-diagram.drawio)
 **Acuan kebutuhan:** SRS Aplikasi Web E-Commerce Frozen Food & Snack v1.0, Bagian 4
@@ -14,30 +14,31 @@ use case pada use case diagram Kelompok 3. Setiap halaman memakai penomoran
 
 ---
 
-## 1. Partisipan
+## 1. Partisipan (Notasi Boundary–Control–Entity UML 2.0)
 
-| Partisipan | Notasi | Keterangan |
+| Partisipan | Simbol UML 2.0 | Keterangan |
 |---|---|---|
-| **Pelanggan / Admin** | stick figure | Aktor yang memicu use case. |
-| **Halaman …** | «UI» | Halaman/komponen Next.js App Router yang dilihat pengguna. |
-| **Server Action / RSC** | «Next.js» | Logika sisi server: Server Action, Route Handler, atau Server Component yang mengakses data. |
-| **Prisma Client** | «ORM» | Lapisan akses data (query terparameterisasi, `$transaction`). |
-| **MySQL** | «database» | Basis data relasional. |
+| **Pelanggan / Admin** | Actor (stick figure) | Aktor yang memicu use case. |
+| **Halaman / Form / Kontrol …** | Boundary (`⊢○`) · `«UI»` | Antarmuka tepi sistem (halaman/komponen Next.js App Router). |
+| **Server Action / RSC / Route Handler** | Control (`○` panah) · `«Next.js»` | Pengatur logika sisi server yang menangani permintaan dan otorisasi. |
+| **Prisma Client** | Control (`○` panah) · `«ORM»` | Lapisan akses data (query terparameterisasi, `$transaction`). |
+| **MySQL** | Entity (`○` garis bawah) · `«database»` | Penyimpanan data persisten / basis data relasional. |
 
 Warna mengikuti use case diagram: biru = Pelanggan, oranye = Admin,
-ungu = autentikasi bersama, kuning = server, merah = basis data.
+ungu = autentikasi bersama / Prisma ORM, kuning = Next.js server, merah = basis data.
 
 ---
 
-## 2. Notasi
+## 2. Notasi UML 2.0
 
 | Simbol | Makna |
 |---|---|
-| Panah solid + kepala penuh | Pemanggilan pesan (request/aksi). |
-| Panah putus-putus + kepala terbuka | Pesan balasan (return/response). |
-| Loop kecil pada lifeline | Proses internal (validasi, hashing, transaksi). |
-| Kotak berlabel `alt` / `opt` | Fragment: `alt` = dua kemungkinan (dengan `else`), `opt` = perilaku opsional/kondisional. |
-| Bar vertikal pada lifeline | Activation bar (masa aktif partisipan). |
+| Garis putus-putus vertikal | Lifeline partisipan selama interaksi berlangsung. |
+| Batang vertikal pada lifeline (terpisah & *nested*) | Activation bar (*execution specification*): aktif selama eksekusi, berhenti saat *return*, dan bertumpuk (*nested*) pada *self-message*. |
+| Panah solid + kepala panah penuh | *Synchronous message* (pemanggilan aksi atau query). |
+| Panah putus-putus + kepala panah terbuka | *Return message* (pesan balasan dari kanan ke kiri). |
+| Panah melingkar ke lifeline sendiri | *Self-message* (proses internal: validasi, hashing, sesi). |
+| Kotak garis solid berlabel pentagon `alt` / `opt` | *Combined Fragment* UML 2.0: `alt` = percabangan kondisi (dipisahkan garis putus-putus horizontal), `opt` = alur kondisional opsional. |
 
 ---
 
@@ -164,14 +165,14 @@ Untuk mengekspor ulang setelah diagram diubah: di draw.io pilih
 ### PDF gabungan
 
 [`Sequence-Diagram-Kelompok-3.pdf`](./Sequence-Diagram-Kelompok-3.pdf) berisi
-seluruh PNG dalam satu dokumen:
+seluruh diagram vektor UML 2.0, alur bernomor, dan lampiran simbol dalam satu dokumen A4:
 
 | Halaman | Isi |
 |---|---|
-| 1 | Cover (judul, kelompok, anggota) |
+| 1 | Cover (judul, kelompok, anggota, acuan notasi UML 2.0) |
 | 2 | Daftar diagram + nomor halaman |
-| 3–31 | SD-01 s.d. SD-29, satu diagram per halaman |
+| 3–38 | SD-01 s.d. SD-29 (diagram vektor UML 2.0 + *Alur Sequence Diagram* bernomor) |
+| 39 | Lampiran: Keterangan Simbol Sequence Diagram (UML 2.0) |
 
-Halaman diagram memakai A4 dengan orientasi otomatis (landscape untuk diagram
-lebar, portrait untuk diagram tinggi) dan dilengkapi bookmark per use case
-sehingga mudah dinavigasi di pembaca PDF.
+Dokumen dilengkapi bookmark (TOC) per fitur dan per use case sehingga mudah
+dinavigasi di pembaca PDF.
