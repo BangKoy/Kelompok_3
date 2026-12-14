@@ -1,6 +1,8 @@
-# FrostBite & Snack — Starter Project (`web/`)
+# FrostBite & Snack — Aplikasi Web (`web/`)
 
-Starter project **Next.js App Router + Tailwind CSS + Prisma ORM + MySQL 8.0** untuk pengembangan paralel **Kelompok 3**.
+Implementasi storefront pelanggan dan CMS Admin oleh **Kelompok 3**, menggunakan **Next.js App Router, Tailwind CSS, Prisma, dan MySQL 8.0**.
+
+**[Dokumen Pengujian Aplikasi](TESTING.md)** — panduan menjalankan tes, skenario UAT, hasil verifikasi, dan peta file implementasi.
 
 ## Rujukan Wajib Sebelum Mulai Ngoding
 - Alur kerja Git tim: [`../CONTRIBUTING.md`](../CONTRIBUTING.md) *(wajib `git pull origin main` lalu buat branch fitur sebelum mulai)*
@@ -12,12 +14,12 @@ Starter project **Next.js App Router + Tailwind CSS + Prisma ORM + MySQL 8.0** u
 
 ---
 
-## Setup Lokal (1 Menit)
+## Setup Lokal
 
 1. Masuk ke folder `web/` dan pasang dependensi:
    ```bash
    cd web
-   npm install
+   npm ci
    ```
 2. Salin `.env.example` menjadi `.env` dan sesuaikan kredensial MySQL lokal Anda:
    ```bash
@@ -31,9 +33,9 @@ Starter project **Next.js App Router + Tailwind CSS + Prisma ORM + MySQL 8.0** u
    ```
 4. Jalankan server pengembangan:
    ```bash
-    npm run dev
+   npm run dev
    ```
-    Buka `http://localhost:3000` (Storefront) atau `http://localhost:3000/admin/login` (Login Admin). Jika Turbopack gagal memuat SWC native, gunakan `npm run dev -- --webpack`. Cek `GET http://localhost:3000/api/health` untuk memastikan API berjalan.
+   Buka `http://localhost:3000` (Storefront) atau `http://localhost:3000/admin/login` (Login Admin). Jika Turbopack gagal memuat SWC native, gunakan `npm run dev -- --webpack`. Cek `GET http://localhost:3000/api/health` untuk memastikan API berjalan.
 
 ## Backend CMS Admin
 
@@ -57,8 +59,7 @@ Jika tim Frontend ingin mengerjakan UI sebelum API Route selesai dibuat Backend:
 
 ## Serah terima dan deployment
 
-- Uji lokal terhadap build Webpack: smoke test API lulus, termasuk 5 penambahan item serentak dengan stok 4 (empat berhasil, satu ditolak). Pada 500 produk aktif dan 50 permintaan serentak setelah pemanasan, respons terlama katalog HTML 190 ms, API 114 ms; satu checkout normal 12 ms. Angka ini khusus mesin pengujian. Untuk mengulang: `node --env-file=.env scripts/load-catalog.mjs` pada server lokal dan database `*_test` yang sama.
-- [CI UAT](../.github/workflows/uat.yml) menjalankan lint, build, smoke test, uji beban, dan simulasi pemulihan backup pada Node 20/MySQL 8.0. Periksa hasil CI pada commit yang akan dirilis.
+- Hasil pengujian lokal, bukti [CI UAT](../.github/workflows/uat.yml), dan langkah mengulangnya ada di [Dokumen Pengujian](TESTING.md).
 - Target Linux: pasang dependensi (`npm ci`), siapkan skema MySQL sebelum deploy, generate Prisma Client, build (`npm run build -- --webpack`), lalu jalankan `npm start -- --hostname 127.0.0.1` dengan process manager. Gunakan akun DB aplikasi khusus, secret acak, dan `UPLOAD_DIR=/var/lib/frostbite/uploads/products`. Jangan gunakan database uji sebagai database toko.
 - Salin [contoh Nginx](deploy/nginx.conf.example), sesuaikan domain/sertifikat, cek `nginx -t`, lalu uji login HTTPS dan upload gambar setelah restart. Simpan file upload di volume persisten.
 - Jadwalkan backup harian `mysqldump --single-transaction --no-tablespaces` dan arsip direktori upload dalam satu jendela tanpa penulisan. Simpan terenkripsi di luar host, batasi izin, serta uji pemulihan ke database dan direktori terpisah sebelum memakai backup untuk pemulihan produksi.
